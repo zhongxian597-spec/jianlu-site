@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学习交流 · MARC 批下载演示</title>
+<style>
+  :root {
+    --paper: #d6d3c4;
+    --paper-dark: #c8c4b0;
+    --ink: #2c2a24;
+    --ink-soft: #5a5648;
+    --cobalt: ß#1e4d8c;
+    --cobalt-light: #2a6bb5;
+    --cream: #f5f2e8;
+    --shadow: rgba(44, 42, 36, 0.12);
+    --rail-w: 112px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "PingFang SC", "Noto Sans SC", "Source Han Sans SC",
+                 "Microsoft YaHei", system-ui, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .rail {
+    width: var(--rail-w);
+    min-height: 100vh;
+    background: var(--paper-dark);
+    border-right: 1px solid rgba(44,42,36,0.08);
+    display: flex;
+    flex-direction: column;
+    padding: 28px 14px 20px;
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    z-index: 20;
+  }
+
+  .brand {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .brand-sub {
+    font-size: 10px;
+    color: var(--ink-soft);
+    letter-spacing: 0.06em;
+    margin-bottom: 32px;
+  }
+
+  .nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+  }
+  .nav a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 13px;
+    padding: 6px 4px;
+    border-radius: 4px;
+    transition: color 0.15s;
+  }
+  .nav a:hover { color: var(--ink); }
+  .nav a.active {
+    color: var(--cobalt);
+    font-weight: 500;
+  }
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: transparent;
+    flex-shrink: 0;
+  }
+  .nav a.active .dot { background: var(--cobalt); }
+
+  .rail-foot {
+    font-size: 10px;
+    color: var(--ink-soft);
+    line-height: 1.6;
+    margin-top: auto;
+  }
+
+  .main {
+    margin-left: var(--rail-w);
+    flex: 1;
+    padding: 28px 36px 48px;
+    max-width: 1100px;
+  }
+
+  h1 {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    letter-spacing: 0.02em;
+  }
+  .subtitle {
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-bottom: 24px;
+  }
+
+  .search-bar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: var(--cream);
+    border: 1px solid rgba(44,42,36,0.1);
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 3px var(--shadow);
+  }
+  .search-bar select,
+  .search-bar input {
+    border: 1px solid rgba(44,42,36,0.15);
+    background: #fff;
+    border-radius: 4px;
+    padding: 7px 10px;
+    font-size: 13px;
+    color: var(--ink);
+    outline: none;
+  }
+  .search-bar select { min-width: 100px; }
+  .search-bar input {
+    flex: 1;
+    min-width: 160px;
+  }
+  .search-bar input:focus,
+  .search-bar select:focus {
+    border-color: var(--cobalt);
+  }
+  .btn {
+    background: var(--cobalt);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    padding: 7px 16px;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: var(--cobalt-light); }
+  .btn:disabled {
+    background: #999;
+    cursor: not-allowed;
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--cobalt);
+    border: 1px solid var(--cobalt);
+  }
+  .btn-ghost:hover {
+    background: rgba(30,77,140,0.06);
+  }
+
+  .status {
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .status .member {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .quota {
+    background: rgba(30,77,140,0.08);
+    color: var(--cobalt);
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+  }
+
+  .table-wrap {
+    background: var(--cream);
+    border: 1px solid rgba(44,42,36,0.1);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px var(--shadow);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th {
+    background: rgba(30,77,140,0.08);
+    color: var(--ink);
+    font-weight: 500;
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(44,42,36,0.08);
+  }
+  td {
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(44,42,36,0.06);
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(30,77,140,0.03); }
+  tr.selected td { background: rgba(30,77,140,0.07); }
+
+  .check { width: 36px; text-align: center; }
+  .marc-link {
+    color: var(--cobalt);
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 12px;
+  }
+  .marc-link:hover { text-decoration: underline; }
+  .db-tag {
+    font-size: 11px;
+    background: rgba(44,42,36,0.06);
+    padding: 1px 6px;
+    border-radius: 3px;
+    color: var(--ink-soft);
+  }
+
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 14px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .pager {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .pager button {
+    background: var(--cream);
+    border: 1px solid rgba(44,42,36,0.15);
+    border-radius: 4px;
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .pager button:hover:not(:disabled) {
+    border-color: var(--cobalt);
+    color: var(--cobalt);
+  }
+  .pager button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .pager .cur {
+    background: var(--cobalt);
+    color: #fff;
+    border-color: var(--cobalt);
+  }
+
+  .modal-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(44,42,36,0.35);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-mask.show { display: flex; }
+  .modal {
+    background: var(--cream);
+    border-radius: 8px;
+    width: 92%;
+    max-width: 640px;
+    max-height: 82vh;
+    overflow: auto;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+    padding: 24px 28px;
+  }
+  .modal h2 {
+    font-size: 16px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal .close {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: var(--ink-soft);
+    line-height: 1;
+  }
+  .marc-view {
+    font-family: "SF Mono", "Menlo", "Consolas", monospace;
+    font-size: 12.5px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    background: #fff;
+    border: 1px solid rgba(44,42,36,0.1);
+    border-radius: 4px;
+    padding: 14px 16px;
+  }
+  .modal-actions {
+    margin-top: 16px;
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  .panel {
+    display: none;
+    background: var(--cream);
+    border: 1px solid rgba(44,42,36,0.1);
+    border-radius: 6px;
+    padding: 24px 28px;
+    box-shadow: 0 1px 4px var(--shadow);
+  }
+  .panel h2 {
+    font-size: 16px;
+    margin-bottom: 16px;
+    color: var(--cobalt);
+  }
+  .panel h3 {
+    font-size: 13px;
+    margin: 18px 0 8px;
+  }
+  .panel p, .panel li {
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.7;
+  }
+  .panel ul { padding-left: 18px; }
+  .panel table {
+    margin: 12px 0;
+    font-size: 12px;
+  }
+  .panel th, .panel td {
+    padding: 6px 10px;
+    border: 1px solid rgba(44,42,36,0.1);
+  }
+
+  .empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--ink-soft);
+    font-size: 13px;
+  }
+
+  .quick {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .chip {
+    background: rgba(30,77,140,0.08);
+    color: var(--cobalt);
+    border: none;
+    border-radius: 14px;
+    padding: 4px 12px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .chip:hover { background: rgba(30,77,140,0.14); }
+
+  @media (max-width: 720px) {
+    .rail { width: 72px; padding: 20px 8px; }
+    .brand, .brand-sub, .rail-foot, .nav a span { display: none; }
+    .main { margin-left: 72px; padding: 20px 16px; }
+    .search-bar { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="rail">
+  <div class="brand">内部交流</div>
+  <div class="brand-sub">MARC · 学习</div>
+  <nav class="nav">
+    <a href="#" class="active" data-view="search"><span class="dot"></span><span>检索</span></a>
+    <a href="#" data-view="pricing"><span class="dot"></span><span>收费</span></a>
+    <a href="#" data-view="z3950"><span class="dot"></span><span>Z39.50</span></a>
+    <a href="#" data-view="about"><span class="dot"></span><span>关于</span></a>
+    <a href="#" data-view="steps"><span class="dot"></span><span>搭建步骤</span></a>
+  </nav>
+  <div class="rail-foot">
+    演示数据<br>
+    非真实服务
+  </div>
+</aside>
+
+<main class="main">
+
+  <section id="view-search">
+    <h1>MARC 批下载</h1>
+    <p class="subtitle">选库 → 检索 → 查看字段 → 勾选下载 · 演示会员 500 条</p>
+
+    <div class="quick">
+      <button class="chip" data-q="三体">三体</button>
+      <button class="chip" data-q="978-7-02-000220-7">978-7-02-000220-7</button>
+      <button class="chip" data-q="围城">围城</button>
+      <button class="chip" data-q="978-7-100-00000-0">不存在的 ISBN</button>
+    </div>
+
+    <div class="search-bar">
+      <select id="db">
+        <option value="all">所有库</option>
+        <option value="uc_bib">国图标准 (uc_bib)</option>
+        <option value="calis">CALIS</option>
+        <option value="cip">CIP</option>
+      </select>
+      <select id="field">
+        <option value="isbn">ISBN</option>
+        <option value="title">题名</option>
+        <option value="author">责任者</option>
+      </select>
+      <input id="q" type="text" placeholder="输入 ISBN 或题名关键词…">
+      <button class="btn" id="btn-search">开始检索</button>
+    </div>
+
+    <div class="status">
+      <span id="result-info">○ 未检索 · 可点上方示例或直接搜索</span>
+      <div class="member">
+        <span class="quota" id="quota">剩余 500 条</span>
+        <button class="btn btn-ghost" id="btn-login" style="padding:4px 10px;font-size:12px;">演示登录</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="check"><input type="checkbox" id="check-all"></th>
+            <th>题名</th>
+            <th>标准编号</th>
+            <th>责任说明</th>
+            <th>出版年</th>
+            <th>数据库</th>
+            <th>MARC</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty" id="empty" style="display:none;">没有命中记录</div>
+    </div>
+
+    <div class="toolbar">
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="btn-dl-text" disabled>下载 CNMARC 文本</button>
+        <button class="btn btn-ghost" id="btn-dl-mrc" disabled>下载 .mrc</button>
+      </div>
+      <div class="pager" id="pager"></div>
+    </div>
+  </section>
+
+  <section id="view-pricing" class="panel">
+    <h2>会员收费示意</h2>
+    <p>本页仅为演示结构，不涉及真实支付。</p>
+    <table>
+      <tr><th>套餐</th><th>条数</th><th>参考价</th><th>说明</th></tr>
+      <tr><td>体验</td><td>500</td><td>—</td><td>演示用，本地存储</td></tr>
+      <tr><td>基础</td><td>5 000</td><td>示意</td><td>适合小型馆</td></tr>
+      <tr><td>标准</td><td>20 000</td><td>示意</td><td>常见采购量</td></tr>
+      <tr><td>不限</td><td>按年</td><td>示意</td><td>含 Z39.50</td></tr>
+    </table>
+    <h3>使用规则（演示）</h3>
+    <ul>
+      <li>可自由检索与查看 MARC 字段</li>
+      <li>仅下载时扣除条数</li>
+      <li>同一 ISBN 在「所有库」下只计一次（国图优先）</li>
+    </ul>
+  </section>
+
+  <section id="view-z3950" class="panel">
+    <h2>Z39.50 参数说明</h2>
+    <p>正式环境才需要单独部署 Z39.50 服务。网页检索不能替代套录端口。</p>
+    <table>
+      <tr><th>参数</th><th>示例值</th></tr>
+      <tr><td>主机</td><td>z39.example.com</td></tr>
+      <tr><td>端口</td><td>2100</td></tr>
+      <tr><td>数据库名</td><td>uc_bib / calis / cip</td></tr>
+      <tr><td>语法</td><td>CNMARC / MARC21</td></tr>
+      <tr><td>字符集</td><td>GBK / UTF-8</td></tr>
+    </table>
+    <h3>常见编目系统</h3>
+    <ul>
+      <li>汇文、图创、ILAS 等可直接配置 Z39.50 套录</li>
+      <li>本演示不提供真实端口</li>
+    </ul>
+  </section>
+
+  <section id="view-about" class="panel">
+    <h2>关于「简录」</h2>
+    <p>这是根据 z39.91marc.cn 的使用流程做的前端简略演示，不连接任何真实编目服务器，也不提供付费下载。</p>
+    <h3>已实现</h3>
+    <ul>
+      <li>选库、检索点、关键词检索</li>
+      <li>分页结果表</li>
+      <li>点击查看常用 MARC 字段</li>
+      <li>勾选后生成 CNMARC 文本或简易 .mrc 下载</li>
+      <li>本地会员额度演示</li>
+    </ul>
+    <h3>未实现（需真实后端）</h3>
+    <ul>
+      <li>真实书目库与 Z39.50 服务</li>
+      <li>支付与服务器端额度</li>
+      <li>GBK 编码正式文件</li>
+    </ul>
+  </section>
+
+  <section id="view-steps" class="panel">
+    <h2>搭建步骤（回顾）</h2>
+    <ol style="padding-left:18px;color:var(--ink-soft);font-size:13px;line-height:1.9;">
+      <li><strong>先收范围。</strong> 简略版只做四件事：选库、检索、看 MARC、批量下载。</li>
+      <li><strong>准备书目。</strong> 每条要有题名、ISBN、责任者、出版项、分类号，并标明来源库。</li>
+      <li><strong>做检索页。</strong> 上面一条：库 + 检索点 + 关键词。下面分页表。</li>
+      <li><strong>点开才是 MARC。</strong> 表格给人眼扫，点行看 010、200、210、690、701 等字段。</li>
+      <li><strong>两种下载。</strong> CNMARC 文本校对用；ISO2709（.mrc）给编目软件。</li>
+      <li><strong>下载再要求会员。</strong> 能查能看，下载才扣条数。</li>
+      <li><strong>补说明页。</strong> 收费示意、Z39.50 参数、关于。</li>
+      <li><strong>最后才接编目系统。</strong> 真正的 Z39.50 需要服务器，网页替代不了。</li>
+    </ol>
+  </section>
+</main>
+
+<div class="modal-mask" id="marc-modal">
+  <div class="modal">
+    <h2>
+      <span id="marc-title">MARC 记录</span>
+      <button class="close" id="marc-close">×</button>
+    </h2>
+    <div class="marc-view" id="marc-body"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="marc-copy">复制文本</button>
+      <button class="btn" id="marc-dl-one">下载本条</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="login-modal">
+  <div class="modal" style="max-width:380px;">
+    <h2>
+      <span>演示登录</span>
+      <button class="close" id="login-close">×</button>
+    </h2>
+    <p style="font-size:13px;color:var(--ink-soft);margin-bottom:16px;">
+      仅写入本机浏览器，给 500 条额度。刷新后仍保留。
+    </p>
+    <div style="display:flex;gap:10px;">
+      <button class="btn" id="do-login" style="flex:1;">确认登录</button>
+      <button class="btn btn-ghost" id="login-cancel" style="flex:1;">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let BOOKS = [];   // 先声明空数组，后面从 books.json 加载
+
+// 从 books.json 加载真实数据
+async function loadBooks() {
+  try {
+    const res = await fetch('books.json');
+    BOOKS = await res.json();
+    console.log('成功加载', BOOKS.length, '条书目');
+    // 数据加载完成后，初始化页面
+    currentResults = BOOKS.slice(0, 50);  // 默认显示前50条
+    renderTable();
+    updateInfo();
+    updateQuotaUI();
+  } catch (err) {
+    console.error('加载 books.json 失败', err);
+    alert('加载书目数据失败，请确认 books.json 和 index.html 在同一文件夹');
+  }
+}
+
+const PAGE_SIZE = 8;
+let currentResults = [];
+let page = 1;
+let selected = new Set();
+let currentMarcBook = null;
+
+function getQuota() {
+  const v = localStorage.getItem("jianlu_quota");
+  return v === null ? 500 : parseInt(v, 10);
+}
+function setQuota(n) {
+  localStorage.setItem("jianlu_quota", String(n));
+  updateQuotaUI();
+}
+function isLoggedIn() {
+  return localStorage.getItem("jianlu_login") === "1";
+}
+function setLoggedIn(v) {
+  localStorage.setItem("jianlu_login", v ? "1" : "0");
+  updateQuotaUI();
+}
+function updateQuotaUI() {
+  const q = getQuota();
+  document.getElementById("quota").textContent = isLoggedIn()
+    ? `剩余 ${q} 条`
+    : "未登录";
+  document.getElementById("btn-login").textContent = isLoggedIn()
+    ? "已登录"
+    : "演示登录";
+}
+
+function search() {
+  const db = document.getElementById("db").value;
+  const field = document.getElementById("field").value;
+  const q = document.getElementById("q").value.trim().toLowerCase();
+
+  let list = BOOKS.slice();
+
+  if (db !== "all") {
+    list = list.filter(b => b.db === db);
+  }
+
+  if (q) {
+    list = list.filter(b => {
+      if (field === "isbn") return b.isbn.replace(/-/g, "").includes(q.replace(/-/g, ""));
+      if (field === "title") return b.title.toLowerCase().includes(q);
+      if (field === "author") return (b.author || "").toLowerCase().includes(q);
+      return false;
+    });
+  }
+
+  if (db === "all") {
+    const seen = new Map();
+    const order = { uc_bib: 0, calis: 1, cip: 2 };
+    list.sort((a, b) => (order[a.db] ?? 9) - (order[b.db] ?? 9));
+    list = list.filter(b => {
+      if (seen.has(b.isbn)) return false;
+      seen.set(b.isbn, true);
+      return true;
+    });
+  }
+
+  currentResults = list;
+  page = 1;
+  selected.clear();
+  renderTable();
+  updateInfo();
+}
+
+function updateInfo() {
+  const total = currentResults.length;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  document.getElementById("result-info").textContent =
+    total === 0
+      ? "○ 没有命中记录"
+      : `○ 共有 ${total} 条记录，共 ${pages} 页，目前为第 ${page} 页`;
+}
+
+function renderTable() {
+  const tbody = document.getElementById("tbody");
+  const empty = document.getElementById("empty");
+  tbody.innerHTML = "";
+
+  const start = (page - 1) * PAGE_SIZE;
+  const slice = currentResults.slice(start, start + PAGE_SIZE);
+
+  if (slice.length === 0) {
+    empty.style.display = "block";
+  } else {
+    empty.style.display = "none";
+    slice.forEach(b => {
+      const tr = document.createElement("tr");
+      if (selected.has(b.id)) tr.classList.add("selected");
+      tr.innerHTML = `
+        <td class="check"><input type="checkbox" data-id="${b.id}" ${selected.has(b.id) ? "checked" : ""}></td>
+        <td>${esc(b.title)}</td>
+        <td>${esc(b.isbn)}</td>
+        <td>${esc(b.author || "—")}</td>
+        <td>${esc(b.year)}</td>
+        <td><span class="db-tag">${esc(b.db)}</span></td>
+        <td><a class="marc-link" data-id="${b.id}">查看</a></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  tbody.querySelectorAll("input[type=checkbox]").forEach(cb => {
+    cb.addEventListener("change", () => {
+      const id = +cb.dataset.id;
+      if (cb.checked) selected.add(id);
+      else selected.delete(id);
+      updateDlBtns();
+      renderTable();
+    });
+  });
+  tbody.querySelectorAll(".marc-link").forEach(a => {
+    a.addEventListener("click", e => {
+      e.preventDefault();
+      openMarc(+a.dataset.id);
+    });
+  });
+
+  renderPager();
+  updateDlBtns();
+  document.getElementById("check-all").checked =
+    slice.length > 0 && slice.every(b => selected.has(b.id));
+}
+
+function renderPager() {
+  const total = currentResults.length;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const el = document.getElementById("pager");
+  el.innerHTML = "";
+
+  const prev = document.createElement("button");
+  prev.textContent = "上一页";
+  prev.disabled = page <= 1;
+  prev.onclick = () => { page--; renderTable(); updateInfo(); };
+  el.appendChild(prev);
+
+  for (let i = 1; i <= pages; i++) {
+    const b = document.createElement("button");
+    b.textContent = i;
+    if (i === page) b.classList.add("cur");
+    b.onclick = () => { page = i; renderTable(); updateInfo(); };
+    el.appendChild(b);
+  }
+
+  const next = document.createElement("button");
+  next.textContent = "下一页";
+  next.disabled = page >= pages;
+  next.onclick = () => { page++; renderTable(); updateInfo(); };
+  el.appendChild(next);
+}
+
+function updateDlBtns() {
+  const has = selected.size > 0;
+  document.getElementById("btn-dl-text").disabled = !has;
+  document.getElementById("btn-dl-mrc").disabled = !has;
+}
+
+function openMarc(id) {
+  const b = BOOKS.find(x => x.id === id);
+  if (!b) return;
+  currentMarcBook = b;
+  document.getElementById("marc-title").textContent = b.title;
+  document.getElementById("marc-body").textContent = formatMarcText(b);
+  document.getElementById("marc-modal").classList.add("show");
+}
+
+function formatMarcText(b) {
+  const lines = [];
+  lines.push(`【题名】${b.title}`);
+  lines.push(`【ISBN】${b.isbn}`);
+  lines.push(`【责任者】${b.author || "—"}`);
+  lines.push(`【出版】${b.place} : ${b.publisher}, ${b.year}`);
+  lines.push(`【分类号】${b.classno}`);
+  lines.push(`【来源库】${b.db}`);
+  lines.push("");
+  lines.push("--- CNMARC 字段 ---");
+  Object.keys(b.marc).sort().forEach(tag => {
+    lines.push(`${tag}  ${b.marc[tag]}`);
+  });
+  return lines.join("\n");
+}
+
+function ensureLogin(cb) {
+  if (isLoggedIn()) {
+    cb();
+    return;
+  }
+  document.getElementById("login-modal").classList.add("show");
+  window._afterLogin = cb;
+}
+
+function doDownload(asMrc) {
+  ensureLogin(() => {
+    const books = BOOKS.filter(b => selected.has(b.id));
+    if (books.length === 0) return;
+
+    const need = books.length;
+    const left = getQuota();
+    if (left < need) {
+      alert(`额度不足：需要 ${need} 条，当前剩余 ${left} 条`);
+      return;
+    }
+
+    setQuota(left - need);
+
+    if (asMrc) {
+      // 生成标准 ISO2709 格式
+      const isoContent = books.map(b => buildISO2709(b)).join("");
+      downloadBlob(isoContent, "jianlu_batch.iso", "application/octet-stream");
+    } else {
+      // 文本格式（方便人工查看）
+      const content = books.map(b => formatMarcText(b)).join("\n\n==========\n\n");
+      downloadBlob(content, "jianlu_batch.txt", "text/plain;charset=utf-8");
+    }
+  });
+}
+
+// 把一条书目转成 ISO2709 格式字符串
+function buildISO2709(book) {
+  const fields = [];
+
+  // 常用字段按顺序添加
+  if (book.isbn) fields.push(makeField("010", "  ", "$a" + book.isbn));
+  if (book.title || book.author) {
+    let f200 = "$a" + (book.title || "");
+    if (book.author) f200 += "$f" + book.author;
+    fields.push(makeField("200", "1 ", f200));
+  }
+  if (book.place || book.publisher || book.year) {
+    let f210 = "";
+    if (book.place) f210 += "$a" + book.place;
+    if (book.publisher) f210 += "$c" + book.publisher;
+    if (book.year) f210 += "$d" + book.year;
+    fields.push(makeField("210", "  ", f210));
+  }
+  if (book.pages) fields.push(makeField("215", "  ", "$a" + book.pages));
+  if (book.classno) fields.push(makeField("690", "  ", "$a" + book.classno));
+  if (book.author) fields.push(makeField("701", " 0", "$a" + book.author));
+
+  // 如果原来有完整 marc 字段，优先使用
+  if (book.marc && Object.keys(book.marc).length > 0) {
+    fields.length = 0; // 清空
+    for (const [tag, value] of Object.entries(book.marc)) {
+      fields.push(makeField(tag, "  ", value));
+    }
+  }
+
+  // 构建目录区 + 数据区
+  let directory = "";
+  let data = "";
+  let pos = 0;
+
+  for (const f of fields) {
+    const tag = f.tag;
+    const content = f.ind + f.content + "\x1e"; // 字段结束符
+    const len = content.length;
+    directory += tag + String(len).padStart(4, "0") + String(pos).padStart(5, "0");
+    data += content;
+    pos += len;
+  }
+
+  directory += "\x1e"; // 目录区结束
+  const fullData = directory + data + "\x1d"; // 记录结束符
+
+  // 头标（24位）
+  const recLen = 24 + fullData.length;
+  const leader = String(recLen).padStart(5, "0") + "nam0 2200000   450 ";
+
+  return leader + fullData;
+}
+
+function makeField(tag, ind, content) {
+  return { tag: tag, ind: ind, content: content };
+}
+
+function downloadBlob(text, filename, mime) {
+  const blob = new Blob([text], { type: mime });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function showView(name) {
+  document.getElementById("view-search").style.display = name === "search" ? "block" : "none";
+  document.querySelectorAll(".panel").forEach(p => {
+    p.style.display = "none";
+  });
+  if (name !== "search") {
+    const p = document.getElementById("view-" + name);
+    if (p) p.style.display = "block";
+  }
+
+  document.querySelectorAll(".nav a").forEach(a => {
+    a.classList.toggle("active", a.dataset.view === name);
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadBooks();   // 加载真实数据
+
+  document.getElementById("btn-search").onclick = search;
+  document.getElementById("q").addEventListener("keydown", e => {
+    if (e.key === "Enter") search();
+  });
+
+  document.querySelectorAll(".chip").forEach(c => {
+    c.onclick = () => {
+      document.getElementById("q").value = c.dataset.q;
+      if (/^\d[\d\-]+$/.test(c.dataset.q)) {
+        document.getElementById("field").value = "isbn";
+      } else {
+        document.getElementById("field").value = "title";
+      }
+      search();
+    };
+  });
+
+  document.getElementById("check-all").onchange = e => {
+    const start = (page - 1) * PAGE_SIZE;
+    const slice = currentResults.slice(start, start + PAGE_SIZE);
+    slice.forEach(b => {
+      if (e.target.checked) selected.add(b.id);
+      else selected.delete(b.id);
+    });
+    renderTable();
+  };
+
+  document.getElementById("btn-dl-text").onclick = () => doDownload(false);
+  document.getElementById("btn-dl-mrc").onclick = () => doDownload(true);
+
+  document.getElementById("marc-close").onclick = () => {
+    document.getElementById("marc-modal").classList.remove("show");
+  };
+  document.getElementById("marc-copy").onclick = () => {
+    navigator.clipboard.writeText(document.getElementById("marc-body").textContent);
+    alert("已复制到剪贴板");
+  };
+  document.getElementById("marc-dl-one").onclick = () => {
+    if (!currentMarcBook) return;
+    selected.clear();
+    selected.add(currentMarcBook.id);
+    updateDlBtns();
+    doDownload(false);
+  };
+
+  document.getElementById("btn-login").onclick = () => {
+    if (isLoggedIn()) {
+      if (confirm("退出演示登录？")) {
+        setLoggedIn(false);
+      }
+    } else {
+      document.getElementById("login-modal").classList.add("show");
+    }
+  };
+  document.getElementById("login-close").onclick =
+  document.getElementById("login-cancel").onclick = () => {
+    document.getElementById("login-modal").classList.remove("show");
+    window._afterLogin = null;
+  };
+  document.getElementById("do-login").onclick = () => {
+    setLoggedIn(true);
+    if (getQuota() < 500) setQuota(500);
+    document.getElementById("login-modal").classList.remove("show");
+    if (window._afterLogin) {
+      window._afterLogin();
+      window._afterLogin = null;
+    }
+  };
+
+  document.querySelectorAll(".nav a").forEach(a => {
+    a.onclick = e => {
+      e.preventDefault();
+      showView(a.dataset.view);
+    };
+  });
+
+  document.querySelectorAll(".modal-mask").forEach(m => {
+    m.addEventListener("click", e => {
+      if (e.target === m) m.classList.remove("show");
+    });
+  });
+});
+</script>
+</body>
+</html>
